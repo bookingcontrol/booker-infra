@@ -20,6 +20,7 @@
    ├── booker-venue-svc/
    ├── booker-booking-svc/
    ├── booker-notify-svc/
+   ├── booker-web/            (фронтенд)
    └── booker-contracts/
    ```
 
@@ -39,10 +40,11 @@ make setup
 ```
 
 Эта команда:
-1. Запустит всю инфраструктуру (PostgreSQL, Redis, Kafka, Prometheus, Grafana, Jaeger)
-2. Соберёт и запустит все сервисы
-3. Выполнит миграции
-4. Заполнит тестовыми данными
+1. Соберёт фронтенд (`booker-web`)
+2. Запустит всю инфраструктуру (PostgreSQL, Redis, Kafka, Prometheus, Grafana, Jaeger)
+3. Соберёт и запустит все сервисы
+4. Выполнит миграции
+5. Заполнит тестовыми данными
 
 ### Пошаговый запуск
 

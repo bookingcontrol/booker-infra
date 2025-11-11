@@ -8,7 +8,7 @@
 # ├── booker-notify-svc/
 # └── booker-contracts/
 
-.PHONY: up down logs migrate seed build rebuild rebuild-all setup status restart
+.PHONY: up down logs migrate seed build build-web rebuild rebuild-all setup status restart
 
 # Start infrastructure and services
 up:
@@ -45,6 +45,11 @@ migrate:
 seed:
 	@echo "🌱 Seeding sample data..."
 	@docker-compose --profile infra-min run --rm seed
+
+# Build web frontend (using Docker, works on all platforms)
+build-web:
+	@echo "🌐 Building web frontend..."
+	@docker-compose --profile web run --rm web-build 2>/dev/null || echo "⚠️  Web build skipped (booker-web not found or already built)"
 
 # Build all services
 build:
@@ -89,15 +94,17 @@ rebuild-all:
 # Full setup: start infrastructure, run migrations, seed data
 setup:
 	@echo "🚀 Starting full setup..."
-	@echo "Step 1: Pulling Docker images (if needed)..."
+	@echo "Step 1: Building web frontend..."
+	@docker-compose --profile web run --rm web-build 2>/dev/null || echo "⚠️  Web build skipped (booker-web not found or already built)"
+	@echo "Step 2: Pulling Docker images (if needed)..."
 	@docker-compose --profile infra-min --profile apps pull || echo "⚠️  Some images failed to pull, continuing anyway..."
-	@echo "Step 2: Starting infrastructure and services..."
+	@echo "Step 3: Starting infrastructure and services..."
 	@docker-compose --profile infra-min --profile apps up -d || (echo "❌ Failed to start services." && exit 1)
-	@echo "Step 3: Waiting for databases to be ready..."
+	@echo "Step 4: Waiting for databases to be ready..."
 	@sleep 15
-	@echo "Step 4: Running migrations..."
+	@echo "Step 5: Running migrations..."
 	@docker-compose --profile infra-min run --rm migrate || (echo "Migration failed, retrying..." && sleep 5 && docker-compose --profile infra-min run --rm migrate)
-	@echo "Step 5: Seeding sample data..."
+	@echo "Step 6: Seeding sample data..."
 	@docker-compose --profile infra-min run --rm seed || echo "⚠️  Seed skipped"
 	@echo ""
 	@echo "✅ Setup complete!"

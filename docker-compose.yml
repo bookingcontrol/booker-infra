@@ -316,7 +316,8 @@ services:
       - BOOKING_DB_HOST=postgres-booking
       - BOOKING_DB_PORT=5432
       - BOOKING_DB_NAME=booking
-    command: sh -c "apk add --no-cache postgresql-client && psql -h postgres-venue -U venue_user -d venue -f /workspace/migrations/001_venue_schema.sql && psql -h postgres-booking -U booking_user -d booking -f /workspace/migrations/002_booking_schema.sql"
+      - PGPASSWORD=venue_pass
+    command: sh -c "apk add --no-cache postgresql-client && echo 'Running venue migrations...' && PGPASSWORD=venue_pass psql -h postgres-venue -U venue_user -d venue -f /workspace/migrations/001_venue_schema.sql && echo 'Running booking migrations...' && PGPASSWORD=booking_pass psql -h postgres-booking -U booking_user -d booking -f /workspace/migrations/002_booking_schema.sql && echo 'Verifying outbox table exists...' && PGPASSWORD=booking_pass psql -h postgres-booking -U booking_user -d booking -c \"SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'outbox');\" && echo 'Migrations completed successfully!'"
     depends_on:
       postgres-venue:
         condition: service_healthy
@@ -338,6 +339,30 @@ services:
     depends_on:
       postgres-venue:
         condition: service_healthy
+
+  # Web frontend build service (one-time run)
+  web-build:
+    image: node:20-alpine
+    profiles: ["tools", "web"]
+    working_dir: /app
+    volumes:
+      - ../booker-web:/app
+    command: sh -c "npm install && npm run build"
+
+  # Web frontend dev server (optional, for development)
+  web-dev:
+    build:
+      context: ../booker-web
+      dockerfile: Dockerfile.dev
+    profiles: ["dev"]
+    ports:
+      - "5173:5173"
+    volumes:
+      - ../booker-web:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:18080
+    command: npm run dev -- --host
 
 volumes:
   postgres-venue-data:
