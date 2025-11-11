@@ -10,9 +10,65 @@
 
 ## Локальный запуск
 
+### Предварительные требования
+
+1. Все репозитории должны быть в одной директории:
+   ```
+   booker/
+   ├── booker-infra/          (этот репозиторий)
+   ├── booker-admin-gateway/
+   ├── booker-venue-svc/
+   ├── booker-booking-svc/
+   ├── booker-notify-svc/
+   └── booker-contracts/
+   ```
+
+2. В каждом сервисе должен быть `go.sum`:
+   ```bash
+   cd ../booker-admin-gateway && go mod tidy && cd ../booker-infra
+   cd ../booker-venue-svc && go mod tidy && cd ../booker-infra
+   cd ../booker-booking-svc && go mod tidy && cd ../booker-infra
+   cd ../booker-notify-svc && go mod tidy && cd ../booker-infra
+   ```
+
+### Быстрый старт
+
 ```bash
-docker-compose up -d
+# Из директории booker-infra
+make setup
 ```
+
+Эта команда:
+1. Запустит всю инфраструктуру (PostgreSQL, Redis, Kafka, Prometheus, Grafana, Jaeger)
+2. Соберёт и запустит все сервисы
+3. Выполнит миграции
+4. Заполнит тестовыми данными
+
+### Пошаговый запуск
+
+```bash
+make up        # Запустить инфраструктуру и сервисы
+make migrate   # Выполнить миграции
+make seed      # Заполнить тестовыми данными
+```
+
+### Просмотр логов
+
+```bash
+make logs           # Логи всех сервисов
+make logs-gateway   # Логи admin-gateway
+make logs-venue     # Логи venue-svc
+make logs-booking   # Логи booking-svc
+make logs-notify    # Логи notify-svc
+```
+
+### Доступ к сервисам
+
+- **Admin Gateway**: http://localhost:18080
+- **Grafana**: http://localhost:3000 (admin/admin)
+- **Jaeger**: http://localhost:16686
+- **Prometheus**: http://localhost:9090
+- **Kafka UI**: http://localhost:18083
 
 ## Развёртывание в Kubernetes
 

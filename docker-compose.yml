@@ -199,8 +199,8 @@ services:
   # Admin Gateway
   admin-gateway:
     build:
-      context: .
-      dockerfile: cmd/admin-gateway/Dockerfile
+      context: ../booker-admin-gateway
+      dockerfile: Dockerfile
     profiles: ["apps"]
     ports:
       - "18080:8080"
@@ -215,7 +215,7 @@ services:
     volumes:
       # Volume для разработки: изменения в web/dist применяются сразу без пересборки
       # ВНИМАНИЕ: Удалите этот volume в продакшене!
-      - ./web/dist:/root/web/dist:ro
+      - ../booker-web/dist:/root/web/dist:ro
     depends_on:
       - redis-master
       - venue-svc
@@ -225,8 +225,8 @@ services:
   # Venue Service
   venue-svc:
     build:
-      context: .
-      dockerfile: cmd/venue-svc/Dockerfile
+      context: ../booker-venue-svc
+      dockerfile: Dockerfile
     profiles: ["apps"]
     ports:
       - "50151:50051"
@@ -254,8 +254,8 @@ services:
   # Booking Service
   booking-svc:
     build:
-      context: .
-      dockerfile: cmd/booking-svc/Dockerfile
+      context: ../booker-booking-svc
+      dockerfile: Dockerfile
     profiles: ["apps"]
     ports:
       - "50152:50052"
@@ -285,8 +285,8 @@ services:
   # Notify Service
   notify-svc:
     build:
-      context: .
-      dockerfile: cmd/notify-svc/Dockerfile
+      context: ../booker-notify-svc
+      dockerfile: Dockerfile
     profiles: ["apps"]
     environment:
       - KAFKA_BROKERS=redpanda:9092
@@ -296,11 +296,15 @@ services:
         condition: service_healthy
 
   # Migration service (one-time run)
+  # Note: migrate service should be created in booker-infra or use external tool
   migrate:
-    build:
-      context: .
-      dockerfile: cmd/migrate/Dockerfile
+    image: golang:1.23-alpine
     profiles: ["tools"]
+    working_dir: /workspace
+    volumes:
+      - ./migrations:/workspace/migrations:ro
+      - ../booker-venue-svc/migrations:/workspace/venue-migrations:ro
+      - ../booker-booking-svc/migrations:/workspace/booking-migrations:ro
     environment:
       - VENUE_DB_USER=venue_user
       - VENUE_DB_PASSWORD=venue_pass
@@ -312,6 +316,7 @@ services:
       - BOOKING_DB_HOST=postgres-booking
       - BOOKING_DB_PORT=5432
       - BOOKING_DB_NAME=booking
+    command: sh -c "apk add --no-cache postgresql-client && psql -h postgres-venue -U venue_user -d venue -f /workspace/migrations/001_venue_schema.sql && psql -h postgres-booking -U booking_user -d booking -f /workspace/migrations/002_booking_schema.sql"
     depends_on:
       postgres-venue:
         condition: service_healthy
@@ -321,8 +326,8 @@ services:
   # Seed service (one-time run)
   seed:
     build:
-      context: .
-      dockerfile: cmd/seed/Dockerfile
+      context: ./cmd/seed
+      dockerfile: Dockerfile
     profiles: ["tools"]
     environment:
       - VENUE_DB_USER=venue_user
@@ -333,15 +338,6 @@ services:
     depends_on:
       postgres-venue:
         condition: service_healthy
-
-  # Test runner (for running tests on Windows without path issues)
-  test:
-    image: golang:1.23-alpine
-    profiles: ["tools"]
-    working_dir: /workspace
-    volumes:
-      - .:/workspace
-    command: sh -c "apk add --no-cache git protobuf protobuf-dev && go install google.golang.org/protobuf/cmd/protoc-gen-go@latest && go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest && mkdir -p pkg/proto/common pkg/proto/venue pkg/proto/booking && cd proto && protoc --proto_path=. --go_out=.. --go_opt=module=booker --go-grpc_out=.. --go-grpc_opt=module=booker common/*.proto venue/*.proto booking/*.proto && cd /workspace && go mod tidy && go test ./..."
 
 volumes:
   postgres-venue-data:
