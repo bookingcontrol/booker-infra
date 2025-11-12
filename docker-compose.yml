@@ -133,7 +133,7 @@ services:
       - "18081:18081"
       - "18082:18082"
       - "19092:19092"
-      - "19644:9644"
+      - "9094:9644"  # Metrics port (changed from 19644 to avoid Windows reserved range 19586-19685)
     volumes:
       - redpanda-data:/var/lib/redpanda/data
     healthcheck:
@@ -199,7 +199,7 @@ services:
   # Admin Gateway
   admin-gateway:
     build:
-      context: ../booker-admin-gateway
+      context: ../admin-gateway
       dockerfile: Dockerfile
     profiles: ["apps"]
     ports:
@@ -215,7 +215,7 @@ services:
     volumes:
       # Volume для разработки: изменения в web/dist применяются сразу без пересборки
       # ВНИМАНИЕ: Удалите этот volume в продакшене!
-      - ../booker-web/dist:/root/web/dist:ro
+      - ../web/dist:/root/web/dist:ro
     depends_on:
       - redis-master
       - venue-svc
@@ -225,7 +225,7 @@ services:
   # Venue Service
   venue-svc:
     build:
-      context: ../booker-venue-svc
+      context: ../venue-svc
       dockerfile: Dockerfile
     profiles: ["apps"]
     ports:
@@ -254,7 +254,7 @@ services:
   # Booking Service
   booking-svc:
     build:
-      context: ../booker-booking-svc
+      context: ../booking-svc
       dockerfile: Dockerfile
     profiles: ["apps"]
     ports:
@@ -285,7 +285,7 @@ services:
   # Notify Service
   notify-svc:
     build:
-      context: ../booker-notify-svc
+      context: ../notify-svc
       dockerfile: Dockerfile
     profiles: ["apps"]
     environment:
@@ -296,15 +296,15 @@ services:
         condition: service_healthy
 
   # Migration service (one-time run)
-  # Note: migrate service should be created in booker-infra or use external tool
+  # Note: migrate service should be created in infra or use external tool
   migrate:
     image: golang:1.23-alpine
     profiles: ["tools"]
     working_dir: /workspace
     volumes:
       - ./migrations:/workspace/migrations:ro
-      - ../booker-venue-svc/migrations:/workspace/venue-migrations:ro
-      - ../booker-booking-svc/migrations:/workspace/booking-migrations:ro
+      - ../venue-svc/migrations:/workspace/venue-migrations:ro
+      - ../booking-svc/migrations:/workspace/booking-migrations:ro
     environment:
       - VENUE_DB_USER=venue_user
       - VENUE_DB_PASSWORD=venue_pass
@@ -317,7 +317,7 @@ services:
       - BOOKING_DB_PORT=5432
       - BOOKING_DB_NAME=booking
       - PGPASSWORD=venue_pass
-    command: sh -c "apk add --no-cache postgresql-client && echo 'Running venue migrations...' && PGPASSWORD=venue_pass psql -h postgres-venue -U venue_user -d venue -f /workspace/migrations/001_venue_schema.sql && echo 'Running booking migrations...' && PGPASSWORD=booking_pass psql -h postgres-booking -U booking_user -d booking -f /workspace/migrations/002_booking_schema.sql && echo 'Verifying outbox table exists...' && PGPASSWORD=booking_pass psql -h postgres-booking -U booking_user -d booking -c \"SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'outbox');\" && echo 'Migrations completed successfully!'"
+    command: sh -c "apk add --no-cache postgresql-client && echo 'Running venue migrations...' && PGPASSWORD=venue_pass psql -h postgres-venue -U venue_user -d venue -f /workspace/migrations/001_venue_schema.sql && PGPASSWORD=venue_pass psql -h postgres-venue -U venue_user -d venue -f /workspace/migrations/003_add_venue_phone_email.sql && echo 'Running booking migrations...' && PGPASSWORD=booking_pass psql -h postgres-booking -U booking_user -d booking -f /workspace/migrations/002_booking_schema.sql && echo 'Verifying outbox table exists...' && PGPASSWORD=booking_pass psql -h postgres-booking -U booking_user -d booking -c \"SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'outbox');\" && echo 'Migrations completed successfully!'"
     depends_on:
       postgres-venue:
         condition: service_healthy
@@ -346,19 +346,19 @@ services:
     profiles: ["tools", "web"]
     working_dir: /app
     volumes:
-      - ../booker-web:/app
+      - ../web:/app
     command: sh -c "npm install && npm run build"
 
   # Web frontend dev server (optional, for development)
   web-dev:
     build:
-      context: ../booker-web
+      context: ../web
       dockerfile: Dockerfile.dev
     profiles: ["dev"]
     ports:
       - "5173:5173"
     volumes:
-      - ../booker-web:/app
+      - ../web:/app
       - /app/node_modules
     environment:
       - VITE_API_URL=http://localhost:18080
