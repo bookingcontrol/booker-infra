@@ -1,12 +1,12 @@
 # Makefile для управления всей инфраструктурой и сервисами
 # Предполагается, что все репозитории находятся в одной директории:
 # booker/
-# ├── booker-infra/      (этот репозиторий)
-# ├── booker-admin-gateway/
-# ├── booker-venue-svc/
-# ├── booker-booking-svc/
-# ├── booker-notify-svc/
-# └── booker-contracts/
+# ├── infra/      (этот репозиторий)
+# ├── admin-gateway/
+# ├── venue-svc/
+# ├── booking-svc/
+# ├── notify-svc/
+# └── contracts/
 
 .PHONY: up down logs migrate seed build build-web rebuild rebuild-all setup status restart
 
@@ -49,7 +49,7 @@ seed:
 # Build web frontend (using Docker, works on all platforms)
 build-web:
 	@echo "🌐 Building web frontend..."
-	@docker-compose --profile web run --rm web-build 2>/dev/null || echo "⚠️  Web build skipped (booker-web not found or already built)"
+	@docker-compose --profile web run --rm web-build 2>/dev/null || echo "⚠️  Web build skipped (web not found or already built)"
 
 # Build all services
 build:
@@ -95,7 +95,7 @@ rebuild-all:
 setup:
 	@echo "🚀 Starting full setup..."
 	@echo "Step 1: Building web frontend..."
-	@docker-compose --profile web run --rm web-build 2>/dev/null || echo "⚠️  Web build skipped (booker-web not found or already built)"
+	@docker-compose --profile web run --rm web-build 2>/dev/null || echo "⚠️  Web build skipped (web not found or already built)"
 	@echo "Step 2: Pulling Docker images (if needed)..."
 	@docker-compose --profile infra-min --profile apps pull || echo "⚠️  Some images failed to pull, continuing anyway..."
 	@echo "Step 3: Starting infrastructure and services..."

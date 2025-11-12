@@ -15,32 +15,32 @@
 1. Все репозитории должны быть в одной директории:
    ```
    booker/
-   ├── booker-infra/          (этот репозиторий)
-   ├── booker-admin-gateway/
-   ├── booker-venue-svc/
-   ├── booker-booking-svc/
-   ├── booker-notify-svc/
-   ├── booker-web/            (фронтенд)
-   └── booker-contracts/
+   ├── infra/          (этот репозиторий)
+   ├── admin-gateway/
+   ├── venue-svc/
+   ├── booking-svc/
+   ├── notify-svc/
+   ├── web/            (фронтенд)
+   └── contracts/
    ```
 
 2. В каждом сервисе должен быть `go.sum`:
    ```bash
-   cd ../booker-admin-gateway && go mod tidy && cd ../booker-infra
-   cd ../booker-venue-svc && go mod tidy && cd ../booker-infra
-   cd ../booker-booking-svc && go mod tidy && cd ../booker-infra
-   cd ../booker-notify-svc && go mod tidy && cd ../booker-infra
+   cd ../admin-gateway && go mod tidy && cd ../infra
+   cd ../venue-svc && go mod tidy && cd ../infra
+   cd ../booking-svc && go mod tidy && cd ../infra
+   cd ../notify-svc && go mod tidy && cd ../infra
    ```
 
 ### Быстрый старт
 
 ```bash
-# Из директории booker-infra
+# Из директории infra
 make setup
 ```
 
 Эта команда:
-1. Соберёт фронтенд (`booker-web`)
+1. Соберёт фронтенд (`web`)
 2. Запустит всю инфраструктуру (PostgreSQL, Redis, Kafka, Prometheus, Grafana, Jaeger)
 3. Соберёт и запустит все сервисы
 4. Выполнит миграции
