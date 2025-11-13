@@ -188,13 +188,15 @@ services:
 
   # Jaeger
   jaeger:
-    image: jaegertracing/all-in-one:latest
+    image: jaegertracing/all-in-one:1.55
     profiles: ["infra-min", "infra-full"]
     ports:
-      - "16686:16686"
-      - "15268:14268"  # Changed external port from 14268 to 15268 (Windows port reservation)
+      - "16686:16686"  # UI
+      - "4317:4317"    # OTLP gRPC
+      - "4318:4318"    # OTLP HTTP
     environment:
       - COLLECTOR_ZIPKIN_HOST_PORT=:9411
+      - COLLECTOR_OTLP_ENABLED=true
 
   # Admin Gateway
   admin-gateway:
@@ -211,7 +213,7 @@ services:
       - REDIS_ADDR=redis-master:6379
       - REDIS_PASSWORD=redis_pass
       - JWT_SECRET=your-secret-key-change-in-production
-      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+      - OTLP_ENDPOINT=jaeger:4318
     volumes:
       # Volume для разработки: изменения в web/dist применяются сразу без пересборки
       # ВНИМАНИЕ: Удалите этот volume в продакшене!
@@ -240,7 +242,7 @@ services:
       - REDIS_ADDR=redis-master:6379
       - REDIS_PASSWORD=redis_pass
       - KAFKA_BROKERS=redpanda:9092
-      - JAEGER_ENDPOINT=http://jaeger:15268/api/traces
+      - OTLP_ENDPOINT=jaeger:4318
       - BOOKING_SVC_ADDR=booking-svc:50052
       - METRICS_PORT=9091
     depends_on:
@@ -270,7 +272,7 @@ services:
       - REDIS_PASSWORD=redis_pass
       - KAFKA_BROKERS=redpanda:9092
       - GRPC_VENUE_ADDR=venue-svc:50051
-      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+      - OTLP_ENDPOINT=jaeger:4318
       - METRICS_PORT=9092
     depends_on:
       postgres-booking:
@@ -290,7 +292,7 @@ services:
     profiles: ["apps"]
     environment:
       - KAFKA_BROKERS=redpanda:9092
-      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+      - OTLP_ENDPOINT=jaeger:4318
     depends_on:
       redpanda:
         condition: service_healthy
